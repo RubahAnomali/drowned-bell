@@ -1,5 +1,9 @@
 # Drowned Bell handoff notes
 
+## 5 December 2026 · 1.0 preparation
+
+See [the 1.0 release plan](RELEASE_1_0.md) for the release gates, first-time playtest sheet and proposed optional Undertow branch. The resource atlases now use the revised Tidekeeper windups. Night Watch selects its collected plate from the world record flag during view construction and updates. Headless tests passed and the generated Unity C# game and editor projects compiled. Unity stopped the Windows build with exit 198 and reported no valid Editor license. Resume with a licensed Editor, a clean Windows package and an extracted build run through credits. The current changes are local.
+
 For artwork, start with the [artist handoff log](../art/ART_LOG.md). Append an entry after every art creation or revision. The 28 November entry links the complete campaign room art, editable sources, and the remaining in-game visual checks.
 
 ## Art review through Chapter III
@@ -253,3 +257,25 @@ The Tidal Engine and the campaign art are wired in (v0.8). Map: `tools/engine_ro
 View: `LevelView` draws the Engine as seven 512 x 288 plates (`BuildEnginePlate`, with a per-room pixel shift measured on the art: Dock, Cradle, Condenser, Gate and Nave are painted 3 px high, the Night Watch 4 px low) plus the state changes the plates do not paint (thrown latches, the turning wheel, lamp glows, vents, ripple outlets, the hatch shelves). `EngineFoeView` draws the Knight and Tidekeeper from `Attacks.png`, `OpenCrown.png` and `ActorSupport.png`; floor waves keep the shared dome drawing. `GameController` has the completion screen (`DrawCompletion`: `IV_Completion` plus `IV_Memorial_states`, state = gauge 1 + ledger 2 + punched record 4) and a credits screen (C on the completion screen). The Campaign art (continue screen, seals, saved notices, Sluice portrait, gauge, pipe diagram, machinery) is in `Game/CampaignArt.cs` and `Assets/Resources/Art`.
 
 QA: `EngineChecks.cs` (headless), `ENGINE_TRACE=1` and `PAD_TRACE=1` dotnet runs, the Tidekeeper row in the difficulty table, and `-autoplay` now plays all four chapters.
+
+## 5 December 2026 · The Undertow
+
+The Archive now has eight rooms in source. From Map Loft walk west into Undertow Gauge, cross the high sills, then enter Dispatch Vault. The vault adds a live echo drum. Collect the dispatch on the west lift and press Up to ride directly to the Receiving Desk lamp. The dispatch persists in saves and appears in the pause menu. The original six-room route still reaches the Archive ending independently.
+
+The authored layout lives in tools/archive_rooms.py. Regenerate ArchiveData.cs after layout edits. SoundingArchive owns the basin dimensions, four-second tide and lift station. World applies tide damage, and LevelView uses the same height for its rendered surface. ArchiveChecks exercises both basins, refuge through a full cycle, the delayed echo, collection, save round-trip and the return trip. The full headless suite passed and the generated Unity game/editor projects compiled with zero warnings and errors. The Windows player build stopped at license validation with exit 198. Next verify in a licensed build that the wave, tide line, room banners and lift prompt read clearly at fullscreen size.
+
+## 5 December 2026 · Undertow fullscreen standalone verified
+
+Unity built Builds/UndertowReview/DrownedBell.exe. Launch with -undertow to start at the west edge of Map Loft with normal player control and disk saves disabled. Add -undertow-qa followed by a capture folder for the input-driven branch check. The Windows player crossed both bays, collected the dispatch and returned to the Receiving Desk checkpoint with Up at 1920 × 1080 fullscreen, zero deaths and exit code 0. Captures and player.log are in Builds/QA/UndertowFullscreen. This run covered the branch and its shortcut.
+
+## 10 December 2026 · Packaged Windows 1.0 campaign check
+
+The extracted December 5 Windows build finished all four chapters with seed 1234. The pilot collected the Undertow dispatch, used the courier lift back to the lamp, defeated the Tidekeeper, reached the dawn ending, showed the credits and restarted at Belfry Landing. The report recorded three deaths, 531.3 seconds of campaign time at victory and zero runtime errors. All 156 ZIP entries containing files matched the extracted player byte for byte.
+
+Package: Builds/Drowned-Bell-1.0-Windows-x64.zip. Report: docs/qa-windows-1.0.txt. Captures and build log: Builds/QA/Release1-20261205-161754. SHA-256: ce53c36a0bd40502df867a41313c9962456836343ada736bfe8fc57a450f30fe.
+
+Next, have a first-time player walk to and from Night Watch, open the credits from the ending menu and test on a second Windows PC. Autoplay staged the Night Watch approach and return, and opened credits via its QA hook. Human pacing and physical menu input remain unverified. The package is local.
+
+## 10 December 2026 · Windows 1.0 release check
+
+All 266 headless checks passed, including the new input-only dock-to-Night-Watch round trip through chapter victory with zero deaths. The Unity editor C# project compiled with zero warnings or errors. The packaged game assembly handles C on the Engine results screen and returns from credits on Esc, C or confirm. Physical keyboard input at the credits and second-PC compatibility remain unverified. The release uses the same 156-file ZIP as the standalone campaign check above.

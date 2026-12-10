@@ -5,6 +5,16 @@
   There are no version branches any more (the old ones became these tags).
 - To play or build an old version: `git switch --detach v0.1`. Come back with `git switch main`.
 
+## v1.0 (Windows x64)
+
+- Packaged the four-chapter Windows campaign. Standalone campaign QA now takes the Undertow detour and checks for credits and runtime errors before recording victory.
+
+- Added The Undertow, two optional Archive rooms reached west of Map Loft, with a keeper dispatch and a courier lift back to the lamp.
+
+- Integrated the revised Tidekeeper hammer and floor-wave anticipation poses for both crown phases.
+- The Night Watch shelf now reflects whether the third keeper record has been collected.
+- Updated the Windows download instructions for saves, all four chapters and the credits.
+
 ## v0.8.4 (job list)
 
 - New `docs/NEXT_TASKS.md`: the ordered job list for the next developer (editor preview, Windows download, Engine plate polish, Undertoll difficulty check, human playtest, housekeeping) with a definition of done and a list of things not to do. Docs only.

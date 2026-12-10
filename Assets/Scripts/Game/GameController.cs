@@ -105,6 +105,19 @@ namespace DrownedBell.Game
             // One frame per screen refresh keeps the pacing even; the fixed-step blend (Interp) hides the 60 Hz steps.
             if (!GameInput.Web) QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = GameInput.Web ? -1 : 144;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-undertow") >= 0)
+            {
+                SaveStore.Enabled = false;
+                var archive = new World(movement, combat, enemies, boss, SoundingArchive.Build(), FreshSeed());
+                archive.Player.Place(new Vec2(66.5f, SoundingArchive.UndertowFloor), movement);
+                archive.Update(World.FixedDt, default);
+                NewRun(continuation: archive);
+                BeginDive();
+                string[] args = System.Environment.GetCommandLineArgs();
+                int index = System.Array.IndexOf(args, "-undertow-qa");
+                if (index >= 0 && index + 1 < args.Length) StartCoroutine(VerifyUndertow(args[index + 1]));
+                return;
+            }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-testroom") >= 0)
                 BeginTestRoom();
             else
@@ -181,6 +194,41 @@ namespace DrownedBell.Game
         public void TourDebug(bool on) { debug = on; }
         public void TourPause(bool on) { flow = on ? Flow.Paused : Flow.Playing; }
         public void TourCredits(bool on) { flow = on ? Flow.Credits : Flow.Victory; }
+        System.Collections.IEnumerator VerifyUndertow(string directory)
+        {
+            System.IO.Directory.CreateDirectory(directory);
+            automatedTour = true;
+            Application.runInBackground = true;
+            bool gauge = false, vault = false, returned = false;
+            SetPilot(() => new PlayerInput {
+                MoveX = world.DispatchFound ? 0f : -1f,
+                JumpHeld = !world.DispatchFound,
+                JumpPressed = !world.DispatchFound && world.Player.Body.Grounded && world.Player.Body.Feet.X > 8f,
+                Up = world.DispatchFound
+            });
+            float deadline = Time.realtimeSinceStartup + 45f;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                yield return new WaitForEndOfFrame();
+                string shot = null;
+                if (!gauge && world.Room == SoundingArchive.GaugeRoom && world.Player.Body.Feet.X < 52f)
+                { gauge = true; shot = "gauge"; }
+                if (!vault && world.Room == SoundingArchive.VaultRoom && world.Player.Body.Feet.X < 22f)
+                { vault = true; shot = "vault"; }
+                if (world.DispatchFound && world.Room == 0 && Mathf.Abs(world.Player.Body.Feet.X - world.Level.Checkpoint.X) < 1f)
+                { returned = true; shot = "lamp"; }
+                if (shot != null)
+                {
+                    var image = ScreenCapture.CaptureScreenshotAsTexture();
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(directory, shot + ".png"), image.EncodeToPNG());
+                    Destroy(image);
+                }
+                if (returned) break;
+            }
+            Debug.Log($"Undertow QA: gauge={gauge} vault={vault} dispatch={world.DispatchFound} lamp={returned} fullscreen={Screen.fullScreen} size={Screen.width}x{Screen.height} deaths={world.Deaths}");
+            Application.Quit(gauge && vault && returned && Screen.fullScreen ? 0 : 1);
+        }
+
         void BeginTestRoom()
         {
             NewRun(testRoom: true);
@@ -240,7 +288,7 @@ namespace DrownedBell.Game
                 case GameEventType.LampLit: case GameEventType.Rested: case GameEventType.LungTaken: case GameEventType.WinchPulled:
                 case GameEventType.GaugeFound: case GameEventType.LiftOnline: case GameEventType.BypassOnline: case GameEventType.PumpKeyTaken:
                 case GameEventType.BossDefeated: case GameEventType.Respawned:
-                case GameEventType.LedgerFound: case GameEventType.DrumKeyTaken: case GameEventType.OrderTaken: case GameEventType.ArchivistDefeated:
+                case GameEventType.DispatchFound: case GameEventType.LedgerFound: case GameEventType.DrumKeyTaken: case GameEventType.OrderTaken: case GameEventType.ArchivistDefeated:
                 case GameEventType.GovernorLatch: case GameEventType.EngineRecordFound: case GameEventType.RestLampLit: case GameEventType.TideReversed:
                 case GameEventType.TidekeeperDefeated:
                     Save();
@@ -290,6 +338,7 @@ namespace DrownedBell.Game
                 case GameEventType.LiftOnline: Banner("Counterweight lift", "Checkpoint lit. Up rides the lift to the intake."); break;
                 case GameEventType.PumpKeyTaken: Banner("Pump key", "The archive hatch is east of the duty pump."); break;
                 case GameEventType.PumpSurge: Banner("Overpressure", "Two pipes vent in sequence."); break;
+                case GameEventType.DispatchFound: Banner("Keeper dispatch", "They sealed the gate from inside. Up rides the courier lift to the lamp."); break;
                 case GameEventType.LedgerFound: Banner("Keeper record", "A ledger page: the night shift signed the sea-gate log."); break;
                 case GameEventType.DrumKeyTaken: Banner("Drum key", "It fits the choir door in the Return Chute."); break;
                 case GameEventType.OrderTaken: Banner("Sea-gate order", "Signed and sealed. The exit east leads to the engine room."); break;
@@ -642,6 +691,7 @@ namespace DrownedBell.Game
                         CampaignArt.Draw(new Rect(224, 196, 64, 64), "II_Gauge_inspection", new Rect(0, 0, 64, 64));
                         Label(new Rect(190, 262, 132, 14), "Keeper gauge plate", mid, Palette.TextDim);
                     }
+                    if (world.DispatchFound) Label(new Rect(12, 267, 488, 12), "Courier dispatch: They sealed the gate from inside.", mid, Palette.Warm);
                     if (world.LedgerFound && world.Chapter == Chapter.Archive)
                     {
                         Sprite page = ArchiveArt.Prop(ArchiveProp.LedgerDetail);

@@ -24,7 +24,7 @@ namespace DrownedBell.Core
         public bool Lamp, Gate;
         public bool Gauge, Bypass, Lift, Key, WardenDown;
         /// <summary>Archive: second keeper record, drum key, Archivist beaten, sea-gate order taken. Optional in the file (added after v0.3).</summary>
-        public bool Ledger, DrumKey, ArchivistDown, Order;
+        public bool Dispatch, Ledger, DrumKey, ArchivistDown, Order;
         /// <summary>The run seed the bosses roll their attacks from. 0 (a save from before v0.7) means the game picks a new one when it continues.</summary>
         public int Seed;
         /// <summary>Tidal Engine: the two governor latches, the keeper's record, the Tidekeeper beaten, the tide reversed and the last lamp lit. Optional in the file (added in v0.8).</summary>
@@ -46,6 +46,7 @@ namespace DrownedBell.Core
             Put("lift", Lift);
             Put("key", Key);
             Put("warden", WardenDown);
+            Put("dispatch", Dispatch);
             Put("ledger", Ledger);
             Put("drumkey", DrumKey);
             Put("archivist", ArchivistDown);
@@ -90,6 +91,7 @@ namespace DrownedBell.Core
                 s.Key = bool.Parse(map["key"]);
                 s.WardenDown = bool.Parse(map["warden"]);
                 bool Optional(string key) => map.TryGetValue(key, out string v2) && bool.Parse(v2);
+                s.Dispatch = Optional("dispatch");
                 s.Ledger = Optional("ledger");
                 s.DrumKey = Optional("drumkey");
                 s.ArchivistDown = Optional("archivist");

@@ -21,12 +21,34 @@ namespace DrownedBell.Core
         public static readonly Vec2 ChuteStop = new Vec2(100.5f, 2f);
         public const int LoftRoom = 3;
 
+        public const int GaugeRoom = 6, VaultRoom = 7;
+        public const float UndertowFloor = 20f, BasinWidth = 14f;
+        public static readonly Vec2 DispatchLift = new Vec2(4.5f, UndertowFloor);
+        public static float BasinLeft(int room) => room == GaugeRoom ? 41f : 9f;
+
+        // A four-second breath: low water, a visible rise, a high hold, then drainage.
+        public static float TideHeight(float time)
+        {
+            float beat = time % 4f;
+            return Mathx.Clamp((beat - 1.4f) * 1.5f, 0f, 1.5f)
+                - Mathx.Clamp((beat - 3f) * 1.5f, 0f, 1.5f);
+        }
+
+        public static bool InUndertow(int room) => room == GaugeRoom || room == VaultRoom;
+
         static bool Near(Vec2 feet, Vec2 p) => MathF.Abs(feet.X - p.X) < 1f && MathF.Abs(feet.Y - p.Y) < 1.25f;
 
         /// <summary>The Archive's stations, run by World each step: records, keys, the order and the chute.</summary>
         internal static void Stations(World w, bool up, ref bool upHeld)
         {
             Vec2 feet = w.Player.Body.Feet;
+            if (w.Room == VaultRoom && Near(feet, DispatchLift))
+            {
+                if (!w.DispatchFound) w.SetArchiveFlag(GameEventType.DispatchFound, DispatchLift);
+                if (up && !upHeld) w.Ride(w.Level.Checkpoint);
+                upHeld = up;
+                return;
+            }
             if (!w.LedgerFound && w.Level.Record is Vec2 ledger && Near(feet, ledger))
                 w.SetArchiveFlag(GameEventType.LedgerFound, ledger);
             if (w.Widow != null && !w.Widow.Alive && !w.DrumKey && Near(feet, w.Widow.Body.Feet))
@@ -99,9 +121,14 @@ namespace DrownedBell.Core
             return false;
         }
 
-        internal static PlayerInput RouteInput(World w, bool takeLedger = true)
+        internal static PlayerInput RouteInput(World w, bool takeLedger = true, bool takeDispatch = false)
         {
             Vec2 feet = w.Player.Body.Feet;
+            if (takeDispatch && w.LedgerFound && !w.DispatchFound &&
+                (w.Room == LoftRoom || InUndertow(w.Room)))
+                return new PlayerInput { MoveX = -1, JumpHeld = true, JumpPressed = feet.X > 8f && w.Player.Body.Grounded };
+            if (takeDispatch && w.DispatchFound && w.Room == VaultRoom)
+                return new PlayerInput { Up = true };
             float target = w.Level.Outlet.Value.X;
             bool down = false, climb = false, attack = feet.X > 64f;
 

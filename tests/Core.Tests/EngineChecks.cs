@@ -65,6 +65,7 @@ internal static class EngineChecks
         Stations(ok);
         Route(ok);
         Pads(ok);
+        NightWatchRoundTrip(ok);
         Saves(ok);
     }
 
@@ -255,6 +256,38 @@ internal static class EngineChecks
         low.Player.Place(new Vec2(watch.MinX + 4f, low.Level.FloorBelow(watch.MinX + 4f, watch.MinY + 6f)), low.Move);
         for (int i = 0; i < 60 * 12; i++) low.Update(Dt, new PlayerInput { MoveX = 1, JumpPressed = i % 40 == 0, JumpHeld = true, DashPressed = i % 25 == 0 });
         ok(!low.EngineRecord, "running and jumping alone never reaches the record");
+    }
+
+    static void NightWatchRoundTrip(Action<bool, string> ok)
+    {
+        var w = new World(level: TidalEngine.Build());
+        float hatch = w.Level.Rooms[3].MinX + 3;
+        bool descended = false, climbed = false;
+        for (int i = 0; i < 60 * 240 && w.Phase != Phase.Victory; i++)
+        {
+            Body body = w.Player.Body;
+            Vec2 feet = body.Feet;
+            float dx = hatch - feet.X;
+            PlayerInput input;
+            if (!w.LatchOpen[0] || climbed)
+                input = TidalEngine.RouteInput(w);
+            else if (!descended || w.EngineRecord)
+            {
+                input = new PlayerInput { MoveX = Mathx.Clamp(dx * 3f, -1f, 1f) };
+                if (MathF.Abs(dx) < 0.2f)
+                {
+                    input.Down = !descended;
+                    input.JumpPressed = body.Grounded;
+                    input.JumpHeld = descended;
+                    if (!descended && feet.Y < 6f) descended = true;
+                    if (w.EngineRecord && feet.Y >= 22f) climbed = true;
+                }
+            }
+            else input = TidalEngine.PadRoute(w);
+            w.Update(Dt, input);
+        }
+        ok(descended && w.EngineRecord && climbed && w.Phase == Phase.Victory && w.Deaths == 0,
+            $"from the dock, descend the hatch, collect the Night Watch record, climb back and finish (returned {climbed}, feet {w.Player.Body.Feet}, deaths {w.Deaths})");
     }
 
     static void Saves(Action<bool, string> ok)

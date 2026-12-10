@@ -17,7 +17,7 @@ namespace DrownedBell.Core
         DockModelSeen, EngineRecordFound, PadBounce, GovernorLatch, TideReversed, RestLampLit,
         TidekeeperAwake, TidekeeperWindup, TidekeeperStrike, TidekeeperWave, TidekeeperPhase2, TidekeeperDefeated,
         PlayerHealed, MothMark, MothDive, MothLodged, WidowSpread, WidowRing, ArchivistAwake, ArchivistMark, ArchivistLand, ArchivistPhase2, ArchivistDefeated,
-        LedgerFound, DrumKeyTaken, OrderTaken, ChuteRide,
+        DispatchFound, LedgerFound, DrumKeyTaken, OrderTaken, ChuteRide,
     }
 
     public struct GameEvent
@@ -54,6 +54,7 @@ namespace DrownedBell.Core
         public bool PumpKey { get; private set; }
         public TuningWidow Widow { get; private set; }
         public Archivist Archivist { get; private set; }
+        public bool DispatchFound { get; private set; }
         public bool LedgerFound { get; private set; }
         public bool DrumKey { get; private set; }
         public bool OrderTaken { get; private set; }
@@ -167,6 +168,7 @@ namespace DrownedBell.Core
             next.Deaths = Deaths;
             next.LungTaken = LungTaken;
             next.GaugeFound = GaugeFound;
+            next.DispatchFound = DispatchFound;
             next.LedgerFound = LedgerFound;
             next.Player.MaxHealth = Player.MaxHealth;
             next.Player.Health = Player.MaxHealth;
@@ -207,7 +209,8 @@ namespace DrownedBell.Core
 
         internal void SetArchiveFlag(GameEventType what, Vec2 at)
         {
-            if (what == GameEventType.LedgerFound) LedgerFound = true;
+            if (what == GameEventType.DispatchFound) DispatchFound = true;
+            else if (what == GameEventType.LedgerFound) LedgerFound = true;
             else if (what == GameEventType.DrumKeyTaken) { DrumKey = true; Level.KeyOpen = true; }
             else if (what == GameEventType.OrderTaken) OrderTaken = true;
             Emit(what, at);
@@ -228,7 +231,7 @@ namespace DrownedBell.Core
         /// </summary>
         public SaveData Snapshot()
         {
-            var s = new SaveData { Chapter = Chapter, Time = Time, Deaths = Deaths, Lung = LungTaken, Gauge = GaugeFound, Ledger = LedgerFound, Seed = Seed };
+            var s = new SaveData { Chapter = Chapter, Time = Time, Deaths = Deaths, Lung = LungTaken, Gauge = GaugeFound, Dispatch = DispatchFound, Ledger = LedgerFound, Seed = Seed };
             if (Chapter == Chapter.Belfry && Level.HasBoss && Boss.Dead)
             {
                 s.Chapter = Chapter.Sluice;
@@ -287,6 +290,7 @@ namespace DrownedBell.Core
             w.Level.GrateOpen = s.Gate;
             if (s.Lamp) w.RespawnFeet = w.Level.Checkpoint;
             w.GaugeFound = s.Gauge;
+            w.DispatchFound = s.Dispatch;
             w.LedgerFound = s.Ledger;
             if (s.Chapter == Chapter.Engine)
             {
@@ -530,6 +534,17 @@ namespace DrownedBell.Core
         {
             if (Player.Invuln > 0f || Phase != Phase.Playing) return;
             Aabb pb = Player.Body.Box;
+            if (Chapter == Chapter.Archive && SoundingArchive.InUndertow(Room))
+            {
+                float left = SoundingArchive.BasinLeft(Room);
+                float height = SoundingArchive.TideHeight(Time);
+                if (height >= 1f && pb.MaxX > left && pb.MinX < left + SoundingArchive.BasinWidth &&
+                    pb.MinY < SoundingArchive.UndertowFloor + height)
+                {
+                    HurtPlayer(pb.Center.X < left + SoundingArchive.BasinWidth / 2f ? left + SoundingArchive.BasinWidth : left);
+                    return;
+                }
+            }
             foreach (Enemy e in Foes)
             {
                 if (e.Room != Room || !e.Alive) continue;

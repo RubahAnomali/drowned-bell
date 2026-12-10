@@ -25,11 +25,11 @@ internal static class ArchiveChecks
         Console.WriteLine("\nSounding Archive");
         var w = new World(level: SoundingArchive.Build());
         Level lv = w.Level;
-        ok(lv.Chapter == Chapter.Archive && w.Chapter == Chapter.Archive && lv.Rooms.Count == 6 && lv.Outlet.HasValue && lv.Record.HasValue,
-            "the Archive map has six rooms, a lamp, the loft record and an exit");
+        ok(lv.Chapter == Chapter.Archive && w.Chapter == Chapter.Archive && lv.Rooms.Count == 8 && lv.Outlet.HasValue && lv.Record.HasValue,
+            "the Archive map has eight rooms, a lamp, the loft record and an exit");
         ok(w.Foes.OfType<InkMoth>().Count() == 2 && w.Widow != null && w.Archivist != null &&
-           w.RippleBells.Count(b => b.Harmless) == 1 && w.RippleBells.Count(b => b.Echo && !b.Harmless) == 1,
-            "two moths, a widow, the Archivist, a harmless practice drum and one live echo drum");
+           w.RippleBells.Count(b => b.Harmless) == 1 && w.RippleBells.Count(b => b.Echo && !b.Harmless) == 2,
+            "two moths, a widow, the Archivist, a harmless practice drum and two live echo drums");
 
         // The main path is flat floor from the lamp to the exit, apart from the drum-key door.
         bool flat = true;
@@ -45,6 +45,7 @@ internal static class ArchiveChecks
         ok(shelves.Count >= 8 && shelves.Zip(shelves.Skip(1), (a, b) => b - a).All(d => d == 2) && shelves[0] == 3,
             "the optional Map Loft climb is a shelf every two tiles (" + string.Join(",", shelves) + ")");
 
+        Undertow(ok);
         Drums(ok);
         Moth(ok);
         Widow(ok);
@@ -52,6 +53,51 @@ internal static class ArchiveChecks
         Stations(ok);
         Route(ok);
         Saves(ok);
+    }
+
+    static void Undertow(Action<bool, string> ok)
+    {
+        foreach (int room in new[] { SoundingArchive.GaugeRoom, SoundingArchive.VaultRoom })
+        {
+            var bay = new World(level: SoundingArchive.Build());
+            float x = SoundingArchive.BasinLeft(room) + 2f;
+            bay.Player.Place(new Vec2(x, SoundingArchive.UndertowFloor + 2f), bay.Move);
+            int hp = bay.Player.Health;
+            Step(bay, 4.1f);
+            ok(bay.Room == room && bay.Player.Health == hp, "high sill shelters the diver through a whole tide in " + bay.Level.Rooms[room].Name);
+            bay.Player.Place(new Vec2(x, SoundingArchive.UndertowFloor), bay.Move);
+            Step(bay, 2.8f);
+            ok(bay.Player.Health < hp, "submerged basin damages the diver in " + bay.Level.Rooms[room].Name);
+        }
+
+        var w = new World(level: SoundingArchive.Build());
+        var echo = new World(level: SoundingArchive.Build());
+        echo.Player.Place(new Vec2(21.5f, 22f), echo.Move);
+        var tolls = new List<float>();
+        echo.Event += e => { if (e.Type == GameEventType.RippleToll) tolls.Add(echo.Time); };
+        Step(echo, 5f);
+        ok(tolls.Count >= 2 && MathF.Abs(tolls[1] - tolls[0] - RippleBell.EchoDelay) < 0.02f,
+            "Dispatch Vault sounds its second wave 0.75 seconds after the first");
+
+        // Start on the Map Loft side of the opening. All branch travel uses normal inputs.
+        w.Player.Place(new Vec2(66.5f, 20f), w.Move);
+        var visited = new HashSet<int>();
+        int pickups = 0;
+        w.Event += e => { if (e.Type == GameEventType.DispatchFound) pickups++; };
+        for (int i = 0; i < 1800 && !w.DispatchFound && w.Deaths == 0; i++)
+        {
+            bool hop = w.Player.Body.Grounded && w.Player.Body.Feet.X > 8f;
+            w.Update(Dt, new PlayerInput { MoveX = -1, JumpPressed = hop, JumpHeld = true });
+            visited.Add(w.Room);
+        }
+        ok(visited.Contains(6) && visited.Contains(7) && w.DispatchFound && pickups == 1 && w.Deaths == 0,
+            "normal movement crosses both Undertow rooms and collects one dispatch");
+        Step(w, 1f);
+        var restored = World.Restore(SaveData.Parse(w.Snapshot().Serialize()));
+        ok(restored.DispatchFound, "the dispatch and its lift unlock survive save and restore");
+        w.Update(Dt, new PlayerInput { Up = true });
+        ok(w.Room == 0 && MathF.Abs(w.Player.Body.Feet.X - w.Level.Checkpoint.X) < 0.1f,
+            "Up at the courier lift returns directly to the Receiving Desk lamp");
     }
 
     static void Drums(Action<bool, string> ok)
@@ -68,7 +114,7 @@ internal static class ArchiveChecks
 
         w = new World(level: SoundingArchive.Build());
         w.Level.KeyOpen = true;
-        RippleBell live = w.RippleBells.First(b => b.Echo && !b.Harmless);
+        RippleBell live = w.RippleBells.First(b => b.Echo && !b.Harmless && b.Room == 4);
         Stand(w, live.Pos.X + 4f, live.Floor);
         hp = w.Player.Health;
         Step(w, 3f);
@@ -239,6 +285,16 @@ internal static class ArchiveChecks
         Console.WriteLine($"        Archive run: {w.Phase} at {w.Time:0.0}s, rooms {visited.Count}, deaths {w.Deaths}, ledger {w.LedgerFound}, key {w.DrumKey}, order {w.OrderTaken}, hp {w.Player.Health}/{w.Player.MaxHealth}");
         ok(w.Phase == Phase.Victory && visited.Count == 6 && w.LedgerFound && w.DrumKey && w.OrderTaken && w.LampLit && w.GrateOpen,
             "input-only route visits all six rooms, takes the loft record, drum key and order, and exits");
+
+        var complete = new World(level: SoundingArchive.Build());
+        var allRooms = new HashSet<int>();
+        for (int i = 0; i < 60 * 300 && complete.Phase != Phase.Victory; i++)
+        {
+            complete.Update(Dt, SoundingArchive.RouteInput(complete, takeDispatch: true));
+            allRooms.Add(complete.Room);
+        }
+        ok(complete.Phase == Phase.Victory && complete.DispatchFound && allRooms.Count == 8,
+            "full Archive route visits all eight rooms and wins after the courier return");
 
         // Boss retry: from the lamp, ride the chute and reach the Archivist quickly.
         w = new World(level: SoundingArchive.Build());

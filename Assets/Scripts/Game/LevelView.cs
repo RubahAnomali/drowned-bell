@@ -18,6 +18,8 @@ namespace DrownedBell.Game
         readonly List<SpriteRenderer> doors = new List<SpriteRenderer>();
         readonly List<SpriteRenderer> keyDoors = new List<SpriteRenderer>();
         // Sounding Archive props follow their corresponding Core markers.
+        readonly List<SpriteRenderer> tideSurfaces = new List<SpriteRenderer>();
+        SpriteRenderer dispatch;
         SpriteRenderer ledger, drumKey, order, chuteLight;
         readonly SpriteRenderer lampFlame, lampGlow, winchArm, winchGlow, lung, lungGlow;
         readonly List<SpriteRenderer> archGlows = new List<SpriteRenderer>();
@@ -232,10 +234,20 @@ namespace DrownedBell.Game
         /// <summary>Pixels the painted floor sits above the tile floor (measured on the plates): the Dock, Cradle, Condenser, Gate and Nave are painted 3 px high, the Night Watch 4 px low.</summary>
         static int PlateShift(string room) => room == "Night Watch" ? 4 : room == "Governor Stair" ? 0 : -3;
 
+        SpriteRenderer watchPlate;
+        Sprite watchUncollected, watchCollected;
+
         void BuildEnginePlate(RoomInfo r)
         {
             var plate = Art.NewSprite("plate " + r.Name, CampaignArt.Cell(PlateName(r.Name), 0, 0, 512, 288, 0f, 0f), Color.white, -20, Root);
             plate.transform.position = new Vector3(r.MinX, r.MinY + PlateShift(r.Name) / 16f);
+            if (r.Name == "Night Watch")
+            {
+                watchPlate = plate;
+                watchUncollected = plate.sprite;
+                watchCollected = CampaignArt.Cell("WatchCollected", 0, 0, 512, 288, 0f, 0f);
+                UpdateWatchPlate();
+            }
             // The plates do not paint the Night Watch hatch (a dark shaft with a stack of one-way shelves), so it is drawn here.
             var mb = new Art.MeshBuilder();
             for (int y = (int)r.MinY; y < (int)r.MaxY; y++)
@@ -279,6 +291,7 @@ namespace DrownedBell.Game
 
         void TickEngine(float dt)
         {
+            UpdateWatchPlate();
             time += dt;
             foreach (var vent in vents) DrawVent(vent);
             TickRipples();
@@ -291,8 +304,26 @@ namespace DrownedBell.Game
             if (world.TideReversed) wheelTurn.transform.rotation = Quaternion.Euler(0, 0, -time * 40f);
         }
 
+        void UpdateWatchPlate()
+        {
+            if (watchPlate == null) return;
+            Sprite plate = world.EngineRecord ? watchCollected : watchUncollected;
+            if (plate != null && watchPlate.sprite != plate) watchPlate.sprite = plate;
+        }
+
         void BuildArchiveFixtures()
         {
+            foreach (int room in new[] { SoundingArchive.GaugeRoom, SoundingArchive.VaultRoom })
+            {
+                var r = lv.Rooms[room];
+                var mural = Art.NewSprite(r.Name, CampaignArt.Cell(r.Name, 0, 0, 512, 288, 0, 0), Color.white, -17, Root);
+                mural.transform.position = new Vector3(r.MinX, r.MinY);
+                var tide = Art.NewSprite("Rising brine", CampaignArt.Cell("Undertow water", 0, 0, 224, 24, 0, 0), Color.white, 3, Root);
+                tide.transform.position = new Vector3(SoundingArchive.BasinLeft(room), SoundingArchive.UndertowFloor);
+                tideSurfaces.Add(tide);
+            }
+            dispatch = Art.NewSprite("Courier dispatch", ArchiveArt.Prop(ArchiveProp.Order), Color.white, 8, Root);
+            dispatch.transform.position = V(SoundingArchive.DispatchLift) + new Vector3(0, 0.65f);
             ledger = Art.NewSprite("keeper ledger", ArchiveArt.Prop(ArchiveProp.Ledger), Color.white, 8, Root);
             ledger.transform.position = V(lv.Record.Value) + new Vector3(0, 0.5f);
             drumKey = Art.NewSprite("drum key", ArchiveArt.Prop(ArchiveProp.Key), Color.white, 12, Root);
@@ -446,6 +477,9 @@ namespace DrownedBell.Game
             if (world.ArenaRoom < 0 && !lv.Outlet.HasValue) return;
             if (ledger != null)
             {
+                dispatch.enabled = !world.DispatchFound;
+                foreach (var tide in tideSurfaces)
+                    tide.transform.localScale = new Vector3(1, Mathf.Max(0.04f, SoundingArchive.TideHeight(world.Time) / 1.5f), 1);
                 ledger.enabled = !world.LedgerFound;
                 drumKey.enabled = !world.Widow.Alive && !world.DrumKey;
                 order.enabled = !world.Archivist.Alive && !world.OrderTaken;

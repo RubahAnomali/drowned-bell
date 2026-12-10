@@ -208,7 +208,13 @@ namespace DrownedBell.Game
 
                     // Chapter III: the Sounding Archive, played by the same input-only route the headless checks use.
                     World archive = game.CurrentWorld;
-                    game.SetPilot(() => SoundingArchive.RouteInput(archive));
+                    bool courierReturned = false;
+                    archive.Event += e =>
+                    {
+                        if (e.Type == GameEventType.ChuteRide && archive.DispatchFound &&
+                            Vec2.Distance(e.Pos, archive.Level.Checkpoint) < 0.1f) courierReturned = true;
+                    };
+                    game.SetPilot(() => SoundingArchive.RouteInput(archive, takeDispatch: true));
                     var archiveBeats = new HashSet<string>();
                     int archiveRoom = -1;
                     float archiveDeadline = Time.realtimeSinceStartup + 180f;
@@ -239,6 +245,8 @@ namespace DrownedBell.Game
                     }
                     report.Add("Sounding Archive: " + archive.Phase + ", ledger " + archive.LedgerFound + ", drum key " + archive.DrumKey + ", chute " + archive.GrateOpen +
                         ", order " + archive.OrderTaken + ", total deaths " + archive.Deaths + ", campaign time " + archive.Time.ToString("0.0"));
+                    report.Add($"Undertow dispatch {archive.DispatchFound}, courier returned to lamp {courierReturned}");
+                    if (!archive.DispatchFound || !courierReturned) errors.Add("Undertow detour incomplete");
                     if (archive.Phase != Phase.Victory) { errors.Add("Archive exit unreachable"); break; }
                     yield return new WaitForSecondsRealtime(2f);
                     yield return Capture("archive_victory_screen");
@@ -296,6 +304,7 @@ namespace DrownedBell.Game
                     game.TourCredits(true);
                     yield return new WaitForSecondsRealtime(0.6f);
                     yield return Capture("engine_credits");
+                    creditsReached = true;
                     game.TourCredits(false);
                     game.ContinueJourney();
                     yield return new WaitForSecondsRealtime(1.5f);
@@ -311,7 +320,7 @@ namespace DrownedBell.Game
                 report.Add($"smoothness: {steadyFrames} steady-run frames at {Application.targetFrameRate} target fps, vsync {QualitySettings.vSyncCount}; drawn diver moved {minStepPx:0.0} to {maxStepPx:0.0} px per frame (mean {sumStepPx / steadyFrames:0.00}), {stalledFrames} frames repeated the same position");
             report.Add($"audio output peak {audioPeak:F4}, boss average {combatFrames / Mathf.Max(combatSeconds, 0.001f):F1} fps, longest frame {longestCombatFrame * 1000f:F0} ms");
             WriteReport(w);
-            Application.Quit();
+            Application.Quit(errors.Count == 0 && (smoothOnly || creditsReached) ? 0 : 1);
         }
 
         /// <summary>While the diver runs flat out on the ground, record how many pixels the drawn sprite moves each frame.</summary>
@@ -363,11 +372,13 @@ namespace DrownedBell.Game
             yield return null;
         }
 
+        bool creditsReached;
+
         void WriteReport(World w)
         {
             var sb = new StringBuilder();
             sb.AppendLine("DROWNED BELL autoplay report");
-            sb.AppendLine("result: " + (w.Phase == Phase.Victory ? "VICTORY" : "NOT FINISHED (" + pilot.Current + ")"));
+            sb.AppendLine("result: " + (creditsReached && errors.Count == 0 ? "VICTORY" : "NOT FINISHED (" + pilot.Current + ")"));
             sb.AppendLine("game time to victory: " + (pilot.VictoryAt >= 0 ? pilot.VictoryAt.ToString("0.0") + "s" : "-"));
             sb.AppendLine("real time: " + (Time.realtimeSinceStartup - realStart).ToString("0") + "s");
             sb.AppendLine("deaths: " + w.Deaths + " (planned boss retries " + retries + ")   victory events: " + victories);

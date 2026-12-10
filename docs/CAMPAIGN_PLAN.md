@@ -34,6 +34,8 @@ Belfry Landing teaches controls and establishes the checkpoint lamp. Flooded Nav
 | Silt Stacks | Bait an Ink Moth's marked landing away from the nearest shelf, then counter. | Drum lift |
 | Listening Cells | Meet a Tuning Widow alone. Cross the first pulse and wait for its delayed echo. | Drum key |
 | Map Loft | Optional upper shelves with a safe fall to the main path. Follow an engraved pipe diagram. | Second keeper record |
+| Undertow Gauge | West of Map Loft, cross a rising brine basin using high sills. | Dispatch Vault |
+| Dispatch Vault | Read the tide and the delayed echo from the live drum. | Keeper dispatch and a one-way lift to the Receiving Desk |
 | Return Chute | Slide the gridded counterweight to open the lamp shortcut. Mix one moth with one echo source in a wider room. | Choir antechamber |
 | Recording Choir | Distinguish the Archivist's real body by its moving clapper. | Original sea-gate order and engine-room access |
 

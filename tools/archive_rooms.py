@@ -31,9 +31,20 @@ def passage(boundary_x, row, ch_left=".", ch_right="."):
 desk = room("Receiving Desk", "Light the green lamp. The empty drum rings twice: jump each ripple.", 0, 18)
 stacks = room("Silt Stacks", "The moth marks where it will land. Step off the mark, then strike.", 32, 18)
 cells = room("Listening Cells", "Jump both rings. The widow sags after its echo: strike then.", 64, 18)
-loft = room("Map Loft", "Engraved pipe diagrams. Drop back down when you are done.", 64, 0)
+loft = room("Map Loft", "West leads to the Undertow. Drop through the shelves to return to the main route.", 64, 0)
 chute = room("Return Chute", "Strike the counterweight. Up rides the chute to the lamp.", 96, 18)
 choir = room("Recording Choir", "Only the real Archivist swings its clapper.", 128, 18)
+
+# The branch extends west from Map Loft on the existing upper band.
+gauge = room("Undertow Gauge", "Follow the brass tide marks. Shelter on the high sills.", 32, 0)
+vault = room("Dispatch Vault", "Cross the surge and delayed echo. Recover the dispatch, then ride Up.", 0, 0)
+passage(64, 0)
+passage(32, 0)
+for bay in (gauge, vault):
+    for start in (9, 15, 21):
+        for x in range(start, start + 4):
+            bay(x, 14, "=")
+vault(24, 15, "O")
 
 desk(3, 15, "P")
 desk(7, 15, "C")

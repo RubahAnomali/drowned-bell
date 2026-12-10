@@ -6,9 +6,11 @@ The diver, enemies, landmarks and room tiles use original code-authored pixel ar
 
 **Taking over the project?** Read [docs/START_HERE.md](docs/START_HERE.md) first, then the job list in [docs/NEXT_TASKS.md](docs/NEXT_TASKS.md).
 
-**Versions:** `main` is the current version; each finished version is a GitHub Release with a tag (`v0.1` to `v0.8.4`), listed under [Releases](https://github.com/RubahAnomali/drowned-bell/releases). There are no version branches. See [CHANGELOG.md](CHANGELOG.md).
+**Versions:** `main` is the current version; each finished version is a GitHub Release with a tag (from `v0.1` through `v1.0`), listed under [Releases](https://github.com/RubahAnomali/drowned-bell/releases). There are no version branches. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Play
+
+[Download Drowned Bell 1.0 for Windows x64](https://github.com/RubahAnomali/drowned-bell/releases/download/v1.0/Drowned-Bell-1.0-Windows-x64.zip). Extract the ZIP, open the Drowned Bell folder and run `DrownedBell.exe`.
 
 - **On Windows:** build the player with **Drowned Bell > Build Windows** in Unity (or `Unity.exe -batchmode -executeMethod BuildTools.BuildWindows`); it writes `Builds/Windows/DrownedBell.exe`. The build starts full screen (borderless) with the mouse cursor hidden; the QA modes stay windowed. `python tools/package_windows.py --output <zip>` packs it with the Unity runtime and a short controls guide.
 - **Not played in the browser any more.** The WebGL build target still exists (**Drowned Bell > Build Web**), but the game is no longer hosted on the portfolio site.
@@ -38,7 +40,7 @@ Progress saves itself at lamps and the lift, pickups, opened shortcuts, boss cle
 |---|---|---|---|
 | I | Drowned Belfry (7 rooms, below) | The Undertoll | movement, the hook, floor waves, the Brass Lung |
 | II | Sluice Works (10 rooms) | Pump Warden | Limpet and Porter machines, vents, the counterweight lift, the keeper gauge |
-| III | Sounding Archive (6 rooms) | Archivist of Depths | Ink Moths, Tuning Widows, echo drums, the drum key, the chute |
+| III | Sounding Archive (8 rooms) | Archivist of Depths | Ink Moths, Tuning Widows, echo drums, the drum key, the chute, the optional Undertow and its courier lift |
 | IV | Tidal Engine (7 rooms) | Tidekeeper | Ballast Knight, two governor latches, spring pads, the Night Watch record, the bypass wheel and the dawn ending |
 
 All four bosses choose their attacks at random from a seeded shuffle (a new game gets a new seed, `-seed N` replays one), within fixed fairness rules: telegraphs of at least 0.45 s and punish windows of at least 0.35 s. Details are in [docs/BOSS_DESIGN.md](docs/BOSS_DESIGN.md) and the chapter plan in [docs/CAMPAIGN_PLAN.md](docs/CAMPAIGN_PLAN.md). The route below is chapter I.
@@ -97,7 +99,7 @@ The Undertoll picks from slam, rush and (in phase two) rain in a shuffled order.
 - **Spikes** cost a mask and put you back on the last safe ground.
 - **Death** returns you to the lit tide lamp at full health. Ordinary enemies and an unfinished boss fight reset. **The opened grate, the lit lamp and the Brass Lung stay** for the rest of the run.
 - The Tidal Engine (chapter IV) follows the Archive: throw the two governor latches (one in the Flywheel Cradle behind a Ballast Knight, one on the Condenser Bridge), take the lift back to the dock, defeat the Tidekeeper in the Sea Gate (strike its hinge while it resets) and turn the bypass wheel. The optional Night Watch under the bridge holds the third keeper record behind three spring pads. Walk out through the Morning Nave to finish; the completion screen shows the keepers you found.
-- Beating the bell opens the Sluice Works interlude. Press Enter or click to continue with the same upgrade, elapsed time and death count. A new lamp marks the start of the Works. Follow the pressure main through Intake Dock, Bleeder Gallery and Valve Hall. Strike the wheel to enter Impeller Well. Jump the drain for the direct route or drop to Sediment Trap for the keeper record. W or Up rides the maintenance lift. Beyond Counterweight Walk, evade the Pump Warden’s marked relief pipe and piston sweep. Strike its open brass housing during retraction. Pick up its key and walk to the eastern hatch to finish chapter two. Progress lasts one session.
+- Beating the bell opens the Sluice Works interlude. Press Enter or click to continue with the same upgrade, elapsed time and death count. A new lamp marks the start of the Works. Follow the pressure main through Intake Dock, Bleeder Gallery and Valve Hall. Strike the wheel to enter Impeller Well. Jump the drain for the direct route or drop to Sediment Trap for the keeper record. W or Up rides the maintenance lift. Beyond Counterweight Walk, evade the Pump Warden’s marked relief pipe and piston sweep. Strike its open brass housing during retraction. Pick up its key and walk to the eastern hatch to finish chapter two. Checkpoints and major milestones are saved between sessions.
 
 ## Tuning
 
@@ -155,11 +157,11 @@ What actually ran:
 
 ## QA autopilot
 
-`DrownedBell.exe -autoplay <folder> [-retries N]` plays the game itself through inputs only. It lights the lamp, takes the Brass Lung, opens and climbs the shortcut, dies N times on purpose in the boss fight, then wins, and goes on through the Sluice Works, the Sounding Archive and the Tidal Engine (including the Night Watch) to the credits and a clean new dive. `-seed N` fixes the boss order. It saves screenshots and a report, then quits. `-autoshot <folder>` saves a tour of fixed moments. Combine it with `-testroom` to capture the test HUD after an automated swing at the dummy. See `docs/QA_REPORT.md`.
+`DrownedBell.exe -autoplay <folder> [-retries N]` runs the standalone QA pilot. It lights the lamp, takes the Brass Lung, opens and climbs the shortcut, dies N times on purpose in the boss fight, then wins, and goes on through the Sluice Works, the Sounding Archive (including the Undertow courier return) and the Tidal Engine (including a staged Night Watch traversal) to the credits and a clean new dive. `-seed N` fixes the boss order. It saves screenshots and a report, then quits. `-autoshot <folder>` saves a tour of fixed moments. Combine it with `-testroom` to capture the test HUD after an automated swing at the dummy. See `docs/QA_REPORT.md`.
 
 ## Known issues and not yet verified
 
-- **Playtested by hand.** The author has played the game personally and had friends play it. The routes, every fight and the ending are also verified by the headless simulation and by the bot in the real Windows build (the last run, v0.8.1, cleared all four chapters with 0 runtime errors). No formal playtest data (completion times, death counts) was recorded, so the 55 to 80 minute campaign target and the difficulty numbers still come from scripted divers rather than measured players; use F1 and the Inspector to tune.
+- **Playtested by hand.** The author has played the game personally and had friends play it. The routes, every fight and the ending are also verified by the headless simulation and by the bot in the real Windows build (the [1.0 standalone run](docs/qa-windows-1.0.txt) cleared all four chapters and The Undertow with zero runtime errors). No formal playtest data (completion times, death counts) was recorded, so the 55 to 80 minute campaign target and the difficulty numbers still come from scripted divers rather than measured players; use F1 and the Inspector to tune.
 - The diver can't climb back up the Gutter Shaft. That is by design: the way back is the shortcut, and the route check proves you can always reach the winch.
 - The boss arena locks you in until the fight ends or you die, as is usual for the genre.
 - See `docs/ART_DIRECTION.md` and `docs/asset-manifest.json` for sprite dimensions, palette and display scaling.
